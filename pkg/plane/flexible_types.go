@@ -219,6 +219,59 @@ func (fi FlexibleInt64) Int64() int64 {
 	return int64(fi)
 }
 
+// FlexibleEstimatePoint holds an issue's estimate_point, which Plane returns
+// as the UUID of an estimate point (a string) for point/category estimates,
+// but which can also arrive as a plain number. Either form decodes, and
+// encoding writes back the same form it was read in.
+type FlexibleEstimatePoint struct {
+	ID    string   // set when Plane sent an estimate point UUID
+	Value *float64 // set when Plane sent a number
+}
+
+func (fe *FlexibleEstimatePoint) UnmarshalJSON(data []byte) error {
+	var raw interface{}
+	if err := json.Unmarshal(data, &raw); err != nil {
+		return err
+	}
+
+	switch v := raw.(type) {
+	case string:
+		*fe = FlexibleEstimatePoint{ID: v}
+		return nil
+	case float64:
+		*fe = FlexibleEstimatePoint{Value: &v}
+		return nil
+	case nil:
+		*fe = FlexibleEstimatePoint{}
+		return nil
+	default:
+		return fmt.Errorf("estimate_point must be string or number, got %T", raw)
+	}
+}
+
+func (fe FlexibleEstimatePoint) MarshalJSON() ([]byte, error) {
+	switch {
+	case fe.ID != "":
+		return json.Marshal(fe.ID)
+	case fe.Value != nil:
+		return json.Marshal(*fe.Value)
+	default:
+		return []byte("null"), nil
+	}
+}
+
+// String implements fmt.Stringer for table output.
+func (fe FlexibleEstimatePoint) String() string {
+	switch {
+	case fe.ID != "":
+		return fe.ID
+	case fe.Value != nil:
+		return strconv.FormatFloat(*fe.Value, 'f', -1, 64)
+	default:
+		return "-"
+	}
+}
+
 // StateOutput represents a state for JSON/YAML output with state_id and state_name
 type StateOutput struct {
 	ID   string `json:"state_id"`
