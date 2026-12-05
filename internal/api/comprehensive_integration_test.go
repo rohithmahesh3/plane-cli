@@ -821,8 +821,9 @@ func TestIssueWithEstimatePoint(t *testing.T) {
 		EstimatePoint: 5,
 	})
 	require.NoError(t, err)
-	assert.Equal(t, 5, updated.EstimatePoint)
-	t.Logf("Set estimate point: %d", updated.EstimatePoint)
+	require.NotNil(t, updated.EstimatePoint)
+	assert.Equal(t, "5", updated.EstimatePoint.String())
+	t.Logf("Set estimate point: %s", updated.EstimatePoint)
 }
 
 // ============================================
